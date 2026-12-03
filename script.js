@@ -1159,6 +1159,7 @@ function renderizarProdutos() {
     });
 
     itemsNodeList = document.querySelectorAll(".item");
+    montarNavegacao();
     initializeZoom(); // Inicializa o zoom após renderizar
     console.log(`Itens renderizados: ${itemsNodeList.length}`);
 }
@@ -1473,9 +1474,74 @@ function flyToCart(sourceImg) {
     setTimeout(() => {
         clone.remove();
         cartTarget.animate([
-            { transform: 'translateX(-50%) scale(1)' },
-            { transform: 'translateX(-50%) scale(1.1)' },
-            { transform: 'translateX(-50%) scale(1)' }
+            { scale: 1 },
+            { scale: 1.06 },
+            { scale: 1 }
         ], { duration: 200 });
     }, 300);
+}
+
+// Navegação por categorias (chips fixos no topo) + estado vazio da busca
+let navObserver = null;
+function montarNavegacao() {
+    const catalogo = document.getElementById("catalogo");
+    const nav = document.getElementById("catNav");
+    if (!catalogo || !nav) return;
+
+    // Remove seções sem produtos (ex.: busca sem resultado em "Mais Vendidos")
+    catalogo.querySelectorAll("section").forEach((sec) => {
+        if (!sec.querySelector(".item")) {
+            const prox = sec.nextElementSibling;
+            if (prox && prox.classList.contains("secao-divisor")) prox.remove();
+            sec.remove();
+        }
+    });
+    const ultimo = catalogo.lastElementChild;
+    if (ultimo && ultimo.classList.contains("secao-divisor")) ultimo.remove();
+
+    nav.innerHTML = "";
+    if (navObserver) navObserver.disconnect();
+
+    const secoes = [...catalogo.querySelectorAll("section")];
+    if (secoes.length === 0) {
+        const vazio = document.createElement("p");
+        vazio.className = "estado-vazio";
+        vazio.textContent = "Nenhum produto encontrado. Tente outra palavra.";
+        catalogo.appendChild(vazio);
+        return;
+    }
+
+    const links = new Map();
+    secoes.forEach((sec, i) => {
+        const titulo = sec.querySelector(".secao-titulo");
+        if (!titulo) return;
+        const nome = titulo.textContent;
+        sec.id = "cat-" + i;
+        sec.style.scrollMarginTop = "70px";
+
+        const qtd = document.createElement("span");
+        qtd.className = "secao-count";
+        qtd.textContent = sec.querySelectorAll(".item").length;
+        qtd.setAttribute("aria-label", qtd.textContent + " itens");
+        titulo.appendChild(qtd);
+
+        const a = document.createElement("a");
+        a.href = "#cat-" + i;
+        a.textContent = nome;
+        nav.appendChild(a);
+        links.set(sec.id, a);
+    });
+
+    navObserver = new IntersectionObserver((entradas) => {
+        entradas.forEach((e) => {
+            if (!e.isIntersecting) return;
+            links.forEach((a) => a.classList.remove("ativo"));
+            const a = links.get(e.target.id);
+            if (a) {
+                a.classList.add("ativo");
+                nav.scrollTo({ left: a.offsetLeft - nav.clientWidth / 2 + a.clientWidth / 2, behavior: "smooth" });
+            }
+        });
+    }, { rootMargin: "-20% 0px -70% 0px" });
+    secoes.forEach((sec) => navObserver.observe(sec));
 }
