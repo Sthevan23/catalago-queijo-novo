@@ -117,7 +117,7 @@ header p {
     display: flex;
     align-items: center;
     justify-content: center;
-    color: var(--text-light);
+    color: #6b6b6b;
 }
 
 .search-bar input {
@@ -131,7 +131,7 @@ header p {
 }
 
 .search-bar input::placeholder {
-    color: var(--text-light);
+    color: #6b6b6b;
 }
 
 /* Botão Instagram - Estilo Pill */
