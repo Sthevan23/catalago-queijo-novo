@@ -2,32 +2,33 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sacola - Catálogo de Queijos</title>
-    <link rel="stylesheet" href="styles/index.css">
+    <link rel="stylesheet" href="styles/global.css?v=5">
 </head>
 <body>
     <div class="bg-overlay">
         <header>
-            <h1>Carrinho</h1>
+            <h1>Sua sacola</h1>
             <p>Revise os itens selecionados e finalize seu pedido</p>
             <a href="index.html" class="btn-secondary">Voltar ao Catálogo</a>
         </header>
         <main class="catalogo">
             <section class="cart-items" id="cartItems"></section>
-            <div id="cartEmpty" class="hidden">Nenhum item no carrinho</div>
+            <div id="cartEmpty" class="hidden">Sua sacola está vazia<a href="index.html" class="btn-primary">Ver os queijos</a></div>
+            <div id="toast-container" role="status" aria-live="polite"></div>
             <div class="cart-footer">
                 <button id="clearCart" class="btn-secondary">Limpar Carrinho</button>
-                <div>
-                    <strong>Total:</strong> <span id="cartTotalModal">R$ 0,00</span>
+                <div aria-live="polite">
+                    <strong>Total</strong> <span id="cartTotalModal">R$ 0,00</span>
                 </div>
                 <button id="checkoutBtnModal" class="btn-primary" disabled>Finalizar pedido</button>
             </div>
         </main>
         <footer>
-            &copy; 2025 Catálogo de Queijos. Todos os direitos reservados.
+            © 2025 Queijos Benai. Todos os direitos reservados.
         </footer>
     </div>
-    <script src="script.js?v=3"></script>
+    <script src="script.js?v=4"></script>
 </body>
 </html>

@@ -1056,14 +1056,14 @@ function renderizarProdutos() {
             artigo.className = "item";
             artigo.dataset.id = produto.id;
             artigo.innerHTML = `
-                <img src="${produto.imagem}" alt="${produto.nome}" onerror="this.onerror=null; this.src='assets/imagens/placeholder.png'; console.error('Erro ao carregar imagem: ${produto.imagem}');">
+                <img src="${produto.imagem}" alt="${produto.nome}" loading="lazy" decoding="async" width="260" height="190" onerror="this.onerror=null; this.src='assets/placeholder.svg'; console.error('Erro ao carregar imagem: ${produto.imagem}');">
                 <h2>${produto.nome}</h2>
                 <p class="details">${produto.detalhes}</p>
                 <p class="price">${formatBRL(produto.preco)}</p>
                 <div class="btn-group">
-                    <button class="btn-remove">-</button>
+                    <button class="btn-remove" aria-label="Remover um ${produto.nome}">−</button>
                     <span class="quantity">${getQty(produto.id)}</span>
-                    <button class="btn-add">+</button>
+                    <button class="btn-add" aria-label="Adicionar um ${produto.nome}">+</button>
                 </div>
             `;
             gridMaisVendidos.appendChild(artigo);
@@ -1117,14 +1117,14 @@ function renderizarProdutos() {
                 artigo.className = "item";
                 artigo.dataset.id = produto.id;
                 artigo.innerHTML = `
-                    <img src="${produto.imagem}" alt="${produto.nome}" onerror="this.onerror=null; this.src='assets/imagens/placeholder.png'; console.error('Erro ao carregar imagem: ${produto.imagem}');">
+                    <img src="${produto.imagem}" alt="${produto.nome}" loading="lazy" decoding="async" width="260" height="190" onerror="this.onerror=null; this.src='assets/placeholder.svg'; console.error('Erro ao carregar imagem: ${produto.imagem}');">
                     <h2>${produto.nome}</h2>
                     <p class="details">${produto.detalhes}</p>
                     <p class="price">${formatBRL(produto.preco)}</p>
                     <div class="btn-group">
-                        <button class="btn-remove">-</button>
+                        <button class="btn-remove" aria-label="Remover um ${produto.nome}">−</button>
                         <span class="quantity">${getQty(produto.id)}</span>
-                        <button class="btn-add">+</button>
+                        <button class="btn-add" aria-label="Adicionar um ${produto.nome}">+</button>
                     </div>
                 `;
                 grid.appendChild(artigo);
@@ -1268,7 +1268,7 @@ function renderCart(triggerHighlight = true) {
             const totalItem = entry.price * entry.qty;
 
             row.innerHTML = `
-                <img src="${entry.image}" alt="${entry.name}" onerror="this.onerror=null; this.src='assets/imagens/placeholder.png'; console.error('Erro ao carregar imagem: ${entry.image}');">
+                <img src="${entry.image}" alt="${entry.name}" loading="lazy" decoding="async" onerror="this.onerror=null; this.src='assets/placeholder.svg'; console.error('Erro ao carregar imagem: ${entry.image}');">
                 <div>
                     <div class="item-name">${entry.name}</div>
                     <div class="item-price">${formatBRL(entry.price)} / un.</div>

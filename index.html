@@ -2,10 +2,12 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Queijos Benai: queijos artesanais da serra, direto para sua mesa.">
     <title>Catálogo de Queijos</title>
-    <link rel="stylesheet" href="styles/global.css?v=3">
-    <link rel="stylesheet" href="styles/index.css?v=3">
+    <link rel="preload" href="assets/fonts/young-serif-400-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="assets/fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="styles/global.css?v=5">
 </head>
 <body>
     <div class="bg-overlay">
@@ -13,14 +15,13 @@
             <h1>Queijos Benai</h1>
             <p>Da serra para sua mesa</p>
             <a href="https://www.instagram.com/queijosbenai" 
-               target="_blank" 
-               class="btn-instagram">
-               <svg xmlns="http://www.w3.org/2000/svg" 
+               target="_blank" rel="noopener"
+               class="btn-instagram" aria-label="Instagram da Queijos Benai">
+               <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true"
                     width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
                <path d="M7.75 2h8.5A5.75 5.75 0 0 1 22 7.75v8.5A5.75 5.75 0 0 1 16.25 22h-8.5A5.75 5.75 0 0 1 2 16.25v-8.5A5.75 5.75 0 0 1 7.75 2zm0 1.5A4.25 4.25 0 0 0 3.5 7.75v8.5A4.25 4.25 0 0 0 7.75 20.5h8.5A4.25 4.25 0 0 0 20.5 16.25v-8.5A4.25 4.25 0 0 0 16.25 3.5h-8.5zM12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 1.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm5.75-2.75a1 1 0 1 1 0 2 1 1 0 0 1 0-2z"/>
                </svg>
-               <span></span>
-            </a>
+                           </a>
 
             <div class="search-bar">
                 <div class="search-icon" aria-hidden="true">
@@ -30,6 +31,7 @@
                     </svg>
                 </div>
                 <input 
+                    aria-label="Buscar produtos por nome ou descrição"
                     type="search" 
                     id="searchInput" 
                     placeholder="Buscar por nome ou descrição..." 
@@ -40,22 +42,24 @@
 
         <main class="catalogo" id="catalogo"></main>
 
+        <div id="toast-container" role="status" aria-live="polite"></div>
+
         <!-- Barra do carrinho com 3 colunas -->
         <aside class="cart-bar">
             <a href="sacola.html" class="btn-secondary">Ver sacola</a>
 
-            <div class="cart-info">
-                <strong>Itens:</strong> <span id="cartcount">0</span>
-                <strong>Total:</strong> <span id="carttotal">R$ 0,00</span>
+            <div class="cart-info" aria-live="polite">
+                <div class="info-group"><strong>Itens</strong> <span id="cartcount">0</span></div>
+                <div class="info-group"><strong>Total</strong> <span id="carttotal">R$ 0,00</span></div>
             </div>
 
             <button id="checkoutbtn" class="btn-primary" disabled>Finalizar pedido</button>
         </aside>
 
         <footer>
-            &copy; 2025 Catálogo de Queijos. Todos os direitos reservados.
+            © 2025 Queijos Benai. Todos os direitos reservados.
         </footer>
     </div>
-    <script src="script.js?v=3"></script>
+    <script src="script.js?v=4"></script>
 </body>
 </html>
