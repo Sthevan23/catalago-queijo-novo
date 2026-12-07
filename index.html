@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Queijos Benai | Queijos artesanais da serra, doces e embutidos</title>
     <meta name="description" content="Queijos Benai: queijos artesanais, doces e embutidos da serra. Escolha seus produtos e faça o pedido pelo WhatsApp.">
-    <meta name="theme-color" content="#b3201f">
+    <meta name="theme-color" content="#f5f4ef">
     <meta name="robots" content="index, follow">
     <meta property="og:type" content="website">
     <meta name="twitter:card" content="summary">
@@ -14,11 +14,11 @@
     <meta property="og:title" content="Queijos Benai | Da serra para sua mesa">
     <meta property="og:description" content="Queijos artesanais, doces e embutidos da serra. Faça o pedido pelo WhatsApp.">
     <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-    <link rel="preload" href="assets/fonts/bricolage-grotesque-latin.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="preload" href="assets/fonts/hanken-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="styles/tokens.css?v=18">
-    <link rel="stylesheet" href="styles/base.css?v=18">
-    <link rel="stylesheet" href="styles/components.css?v=18">
+    <link rel="preload" href="assets/fonts/syne-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="assets/fonts/albert-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="styles/tokens.css?v=22">
+    <link rel="stylesheet" href="styles/base.css?v=22">
+    <link rel="stylesheet" href="styles/components.css?v=22">
     <script type="application/ld+json">
     {
         "@context": "https://schema.org",
@@ -31,84 +31,63 @@
 </head>
 <body class="page">
     <a class="skip-link" href="#catalogo">Pular para os produtos</a>
-    <header class="site-header on-wax">
-        <div class="wrap site-header__bar">
-            <a class="brand" href="index.html" aria-label="Queijos Benai, página inicial">
-                <small>Queijos</small>
-                <strong>Benai</strong>
+    <header class="topbar">
+        <div class="wrap topbar__bar">
+            <a class="brand" href="index.html" aria-label="Queijos Benai, página inicial"><span class="brand__name">benai</span></a>
+            <nav class="cat-nav" id="catNav" aria-label="Categorias"></nav>
+            <a class="bag-link" href="sacola.html" aria-label="Abrir sacola">
+                <span class="bag-link__label">Sacola</span>
+                <span class="bag-link__count js-bag-count">0</span>
             </a>
-            <div class="site-header__actions">
-                <a class="icon-link" href="https://www.instagram.com/queijosbenai" target="_blank" rel="noopener" aria-label="Instagram da Queijos Benai">
-                    <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M7.75 2h8.5A5.75 5.75 0 0 1 22 7.75v8.5A5.75 5.75 0 0 1 16.25 22h-8.5A5.75 5.75 0 0 1 2 16.25v-8.5A5.75 5.75 0 0 1 7.75 2zm0 1.5A4.25 4.25 0 0 0 3.5 7.75v8.5A4.25 4.25 0 0 0 7.75 20.5h8.5A4.25 4.25 0 0 0 20.5 16.25v-8.5A4.25 4.25 0 0 0 16.25 3.5h-8.5zM12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 1.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm5.75-2.75a1 1 0 1 1 0 2 1 1 0 0 1 0-2z"/></svg>
-                </a>
-                <a class="bag-link" href="sacola.html" aria-label="Abrir sacola">
-                    <span class="bag-link__label">Sacola</span>
-                    <span class="bag-link__count js-bag-count">0</span>
-                </a>
-            </div>
-        </div>
-
-        <div class="hero">
-            <div class="wrap hero__grid">
-                <div>
-                    <h1>Da serra para sua mesa</h1>
-                    <p class="hero__lead">Queijos artesanais, doces e embutidos escolhidos com cuidado pela Benai.</p>
-                    <form class="search-bar" role="search" onsubmit="return false">
-                        <span class="search-icon" aria-hidden="true">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none">
-                                <circle cx="11" cy="11" r="6" stroke="currentColor" stroke-width="2"></circle>
-                                <line x1="16" y1="16" x2="21" y2="21" stroke="currentColor" stroke-width="2" stroke-linecap="round"></line>
-                            </svg>
-                        </span>
-                        <input
-                            type="search"
-                            id="searchInput"
-                            placeholder="Buscar queijo, doce ou embutido"
-                            aria-label="Buscar produtos por nome ou descrição"
-                            autocomplete="off"
-                        />
-                    </form>
-                </div>
-                <div class="hero__photos" id="heroPhotos" aria-hidden="true"></div>
-            </div>
         </div>
     </header>
 
-    <nav class="cat-nav" id="catNav" aria-label="Categorias"></nav>
+    <section class="hero">
+        <div class="wrap hero__grid">
+            <div class="hero__copy">
+                <h1><span class="line"><span>Da serra</span></span> <span class="line"><span>para sua</span></span> <span class="line"><span>mesa.</span></span></h1>
+                <p class="hero__lead">Queijos artesanais, doces e embutidos escolhidos com cuidado pela Benai.</p>
+                <form class="search-bar" role="search" onsubmit="return false">
+                    <label class="search-bar__label" for="searchInput">Buscar</label>
+                    <input
+                        type="search"
+                        id="searchInput"
+                        placeholder="queijo, doce ou embutido"
+                        aria-label="Buscar produtos por nome ou descrição"
+                        autocomplete="off"
+                    />
+                </form>
+            </div>
+            <div class="hero__photos" id="heroPhotos" aria-hidden="true"></div>
+        </div>
+    </section>
 
-    <section class="wrap cats" id="catGrid" aria-label="Explore por categoria"></section>
+    <section class="indice" id="catGrid" aria-label="Categorias"></section>
 
-    <main class="wrap catalogo" id="catalogo" tabindex="-1"></main>
+    <main class="catalogo" id="catalogo" tabindex="-1"></main>
 
     <div id="toast-container" role="status" aria-live="polite"></div>
 
-    <aside class="cart-bar on-ink" aria-label="Resumo da sacola">
-        <a href="sacola.html" class="btn-secondary">Ver sacola</a>
-
+    <aside class="cart-bar" aria-label="Resumo da sacola">
         <div class="cart-info" aria-live="polite">
             <div class="info-group"><strong>Itens</strong> <span id="cartcount">0</span></div>
             <div class="info-group"><strong>Total</strong> <span id="carttotal">R$ 0,00</span></div>
         </div>
-
+        <a href="sacola.html" class="btn-secondary">Ver sacola</a>
         <button id="checkoutbtn" class="btn-primary" disabled>Finalizar pedido</button>
     </aside>
 
-    <footer class="site-footer on-ink">
+    <footer class="site-footer">
         <div class="wrap">
-            <div class="site-footer__grid">
-                <a class="brand" href="index.html" aria-label="Queijos Benai, página inicial">
-                    <small>Queijos</small>
-                    <strong>Benai</strong>
-                </a>
-                <div class="site-footer__links">
-                    <a href="https://wa.me/5537991243408" target="_blank" rel="noopener">Pedidos pelo WhatsApp</a>
-                    <a href="https://www.instagram.com/queijosbenai" target="_blank" rel="noopener">Instagram @queijosbenai</a>
-                </div>
+            <div class="site-footer__links">
+                <a href="https://wa.me/5537991243408" target="_blank" rel="noopener">Pedidos pelo WhatsApp</a>
+                <a href="https://www.instagram.com/queijosbenai" target="_blank" rel="noopener">Instagram @queijosbenai</a>
             </div>
+            <p class="site-footer__word" aria-hidden="true">benai<i></i></p>
             <p class="site-footer__copy">Queijos Benai. Da serra para sua mesa.</p>
         </div>
     </footer>
 
-    <script src="script.js?v=18"></script>
+    <script src="script.js?v=22"></script>
 </body>
 </html>

@@ -1005,6 +1005,7 @@ function criarCard(produto) {
     const artigo = document.createElement("article");
     artigo.className = "item";
     artigo.dataset.id = produto.id;
+    artigo.dataset.qty = getQty(produto.id);
 
     const img = document.createElement("img");
     img.src = produto.imagem;
@@ -1053,12 +1054,56 @@ function criarSecao(titulo, lista, classe) {
     h2.className = "secao-titulo";
     h2.textContent = titulo;
 
+    const corpo = document.createElement("div");
+    corpo.className = "secao__body";
+
     const grid = document.createElement("div");
     grid.className = "itens-grid";
-    lista.forEach((produto) => grid.appendChild(criarCard(produto)));
+    const cards = lista.map(criarCard);
+    cards.forEach((card) => grid.appendChild(card));
 
-    secao.append(h2, grid);
+    if (classe === "secao-mais-vendidos") {
+        corpo.append(grid);
+    } else {
+        corpo.append(criarPreview(lista, cards), grid);
+    }
+
+    secao.append(h2, corpo);
     return secao;
+}
+
+// Foto grande fixa ao lado da lista: acompanha o produto sob o mouse ou o foco
+function criarPreview(lista, cards) {
+    const figura = document.createElement("figure");
+    figura.className = "preview";
+    figura.setAttribute("aria-hidden", "true");
+
+    const img = document.createElement("img");
+    img.alt = "";
+    img.decoding = "async";
+    img.loading = "lazy";
+    img.width = 800;
+    img.height = 1000;
+    img.src = lista[0].imagem;
+    img.addEventListener("error", () => { img.src = "assets/placeholder.svg"; }, { once: true });
+    figura.appendChild(img);
+
+    let ticket = 0;
+    const mostrar = (produto) => {
+        if (img.getAttribute("src") === produto.imagem) return;
+        const meu = ++ticket;
+        img.classList.add("is-out");
+        setTimeout(() => {
+            if (meu !== ticket) return;
+            img.src = produto.imagem;
+            img.classList.remove("is-out");
+        }, 140);
+    };
+    cards.forEach((card, i) => {
+        card.addEventListener("mouseenter", () => mostrar(lista[i]));
+        card.addEventListener("focusin", () => mostrar(lista[i]));
+    });
+    return figura;
 }
 
 function renderizarProdutos() {
@@ -1117,33 +1162,37 @@ function montarHero() {
     });
 }
 
-// Abas fixas + vitrine de categorias, montadas a partir das seções renderizadas
+// Navegação fixa no topo + índice tipográfico, montados a partir das seções renderizadas
 let navObserver = null;
 function montarNavegacao() {
     const nav = document.getElementById("catNav");
-    const tiles = document.getElementById("catGrid");
+    const indice = document.getElementById("catGrid");
     const secoes = [...document.querySelectorAll("#catalogo .secao")];
     if (!nav) return;
 
     nav.innerHTML = "";
-    if (tiles) tiles.innerHTML = "";
+    if (indice) indice.innerHTML = "";
     if (navObserver) navObserver.disconnect();
     if (!secoes.length) return;
 
     const links = new Map();
-    const fragTiles = document.createDocumentFragment();
-    const faixa = document.createElement("div");
-    faixa.className = "cat-tiles";
+    const linhas = [];
+    let capitulo = 0;
 
     secoes.forEach((sec, i) => {
         const titulo = sec.querySelector(".secao-titulo");
         const nome = titulo.textContent;
         const total = sec.querySelectorAll(".item").length;
         sec.id = `cat-${i}`;
+        if (!sec.classList.contains("secao-mais-vendidos")) {
+            sec.classList.toggle("secao--espelho", capitulo % 2 === 1);
+            capitulo++;
+        }
 
         const contagem = document.createElement("span");
         contagem.className = "secao-count";
-        contagem.textContent = `${total} ${total === 1 ? "produto" : "produtos"}`;
+        contagem.textContent = total;
+        contagem.setAttribute("aria-label", `${total} ${total === 1 ? "produto" : "produtos"}`);
         titulo.appendChild(contagem);
 
         const aba = document.createElement("a");
@@ -1152,38 +1201,11 @@ function montarNavegacao() {
         nav.appendChild(aba);
         links.set(sec.id, aba);
 
-        if (!sec.classList.contains("secao-mais-vendidos")) {
-            const foto = sec.querySelector(".item img");
-            const tile = document.createElement("a");
-            tile.className = "cat-tile";
-            tile.href = `#cat-${i}`;
-            if (foto) {
-                const capa = document.createElement("img");
-                capa.src = foto.src;
-                capa.alt = "";
-                capa.loading = "lazy";
-                capa.width = 400;
-                capa.height = 400;
-                tile.appendChild(capa);
-            }
-            const strong = document.createElement("strong");
-            strong.textContent = nome;
-            const qtd = document.createElement("span");
-            qtd.textContent = `${total} ${total === 1 ? "produto" : "produtos"}`;
-            tile.append(strong, qtd);
-            faixa.appendChild(tile);
-        }
+        const foto = sec.querySelector(".item img");
+        linhas.push({ nome, total, id: sec.id, foto: foto ? foto.getAttribute("src") : "" });
     });
 
-    if (tiles && !termoBuscaAtual && faixa.children.length) {
-        const cabeca = document.createElement("div");
-        cabeca.className = "section-head";
-        const h2 = document.createElement("h2");
-        h2.textContent = "Explore por categoria";
-        cabeca.appendChild(h2);
-        fragTiles.append(cabeca, faixa);
-        tiles.appendChild(fragTiles);
-    }
+    if (indice && !termoBuscaAtual) montarIndice(indice, linhas);
 
     navObserver = new IntersectionObserver((entradas) => {
         entradas.forEach((e) => {
@@ -1192,12 +1214,59 @@ function montarNavegacao() {
             const a = links.get(e.target.id);
             if (!a) return;
             a.classList.add("ativo");
-            nav.scrollTo({ left: a.offsetLeft - nav.clientWidth / 2 + a.clientWidth / 2, behavior: prefereMenosMovimento() ? "auto" : "smooth" });
+            if (nav.scrollWidth > nav.clientWidth) {
+                nav.scrollTo({ left: a.offsetLeft - nav.clientWidth / 2 + a.clientWidth / 2, behavior: prefereMenosMovimento() ? "auto" : "smooth" });
+            }
         });
     }, { rootMargin: "-20% 0px -70% 0px" });
 
     links.values().next().value.classList.add("ativo");
     secoes.forEach((sec) => navObserver.observe(sec));
+}
+
+// Índice grande: cada categoria é uma linha; a foto ao lado muda com o mouse
+function montarIndice(alvo, linhas) {
+    const miolo = document.createElement("div");
+    miolo.className = "wrap indice__inner";
+
+    const titulo = document.createElement("h2");
+    titulo.className = "sr-only";
+    titulo.textContent = "Categorias";
+
+    const lista = document.createElement("ol");
+    lista.className = "indice__list";
+
+    const figura = document.createElement("figure");
+    figura.className = "indice__preview";
+    figura.setAttribute("aria-hidden", "true");
+    const img = document.createElement("img");
+    img.alt = "";
+    img.decoding = "async";
+    img.loading = "lazy";
+    img.width = 600;
+    img.height = 750;
+    img.src = linhas[0].foto;
+    img.addEventListener("error", () => { img.src = "assets/placeholder.svg"; }, { once: true });
+    figura.appendChild(img);
+
+    linhas.forEach((linha) => {
+        const li = document.createElement("li");
+        const a = document.createElement("a");
+        a.href = `#${linha.id}`;
+        const nome = document.createElement("span");
+        nome.textContent = linha.nome;
+        const n = document.createElement("small");
+        n.textContent = `${linha.total} ${linha.total === 1 ? "produto" : "produtos"}`;
+        a.append(nome, n);
+        const trocar = () => { if (linha.foto && img.getAttribute("src") !== linha.foto) img.src = linha.foto; };
+        a.addEventListener("mouseenter", trocar);
+        a.addEventListener("focus", trocar);
+        li.appendChild(a);
+        lista.appendChild(li);
+    });
+
+    miolo.append(titulo, lista, figura);
+    alvo.appendChild(miolo);
 }
 
 // Gerenciamento do carrinho
@@ -1246,6 +1315,7 @@ function syncGrid() {
             if (quantitySpan) {
                 quantitySpan.textContent = getQty(el.dataset.id);
             }
+            el.dataset.qty = getQty(el.dataset.id);
         });
     }
 }
