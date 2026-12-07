@@ -3,32 +3,54 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sacola - Catálogo de Queijos</title>
-    <link rel="stylesheet" href="styles/global.css?v=7">
+    <title>Sua sacola | Queijos Benai</title>
+    <meta name="robots" content="noindex">
+    <meta name="theme-color" content="#b3201f">
+    <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+    <link rel="preload" href="assets/fonts/bricolage-grotesque-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="styles/tokens.css?v=18">
+    <link rel="stylesheet" href="styles/base.css?v=18">
+    <link rel="stylesheet" href="styles/components.css?v=18">
 </head>
-<body>
-    <div class="bg-overlay">
-        <header>
-            <h1>Sua sacola</h1>
-            <p>Revise os itens selecionados e finalize seu pedido</p>
-            <a href="index.html" class="btn-secondary">Voltar ao Catálogo</a>
-        </header>
-        <main class="catalogo">
-            <section class="cart-items" id="cartItems"></section>
-            <div id="cartEmpty" class="hidden">Sua sacola está vazia<a href="index.html" class="btn-primary">Ver os queijos</a></div>
-            <div id="toast-container" role="status" aria-live="polite"></div>
-            <div class="cart-footer">
-                <button id="clearCart" class="btn-secondary">Limpar Carrinho</button>
-                <div aria-live="polite">
-                    <strong>Total</strong> <span id="cartTotalModal">R$ 0,00</span>
-                </div>
-                <button id="checkoutBtnModal" class="btn-primary" disabled>Finalizar pedido</button>
+<body class="page">
+    <header class="site-header on-wax">
+        <div class="wrap site-header__bar">
+            <a class="brand" href="index.html" aria-label="Queijos Benai, página inicial">
+                <small>Queijos</small>
+                <strong>Benai</strong>
+            </a>
+        </div>
+        <div class="hero hero--compact">
+            <div class="wrap">
+                <h1>Sua sacola</h1>
+                <p class="hero__lead">Revise os itens e finalize o pedido pelo WhatsApp.</p>
+                <a href="index.html" class="btn-secondary">Voltar aos produtos</a>
             </div>
-        </main>
-        <footer>
-            © 2025 Queijos Benai. Todos os direitos reservados.
-        </footer>
-    </div>
-    <script src="script.js?v=7"></script>
+        </div>
+    </header>
+
+    <main class="wrap sacola">
+        <section class="cart-items" id="cartItems" aria-label="Itens da sacola"></section>
+        <div id="cartEmpty" class="hidden">
+            Sua sacola está vazia
+            <a href="index.html" class="btn-primary">Ver os produtos</a>
+        </div>
+        <div id="toast-container" role="status" aria-live="polite"></div>
+        <div class="cart-footer on-ink">
+            <button id="clearCart" class="btn-secondary">Limpar sacola</button>
+            <div aria-live="polite">
+                <strong>Total</strong> <span id="cartTotalModal">R$ 0,00</span>
+            </div>
+            <button id="checkoutBtnModal" class="btn-primary" disabled>Finalizar pedido</button>
+        </div>
+    </main>
+
+    <footer class="site-footer on-ink">
+        <div class="wrap">
+            <p class="site-footer__copy site-footer__copy--flat">Queijos Benai. Da serra para sua mesa.</p>
+        </div>
+    </footer>
+
+    <script src="script.js?v=18"></script>
 </body>
 </html>

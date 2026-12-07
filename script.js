@@ -940,10 +940,25 @@ function parseBRL(str) {
 const formatBRL = (v) =>
     v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
+// Carrinho guardado: só ids existentes, quantidade inteira >= 1; nome, preço e foto vêm sempre do cadastro
 const loadCart = () => {
+    const cart = new Map();
     try {
         const cartData = localStorage.getItem("cart");
-        return cartData ? new Map(JSON.parse(cartData)) : new Map();
+        if (!cartData) return cart;
+        JSON.parse(cartData).forEach(([, entry]) => {
+            const produto = produtos.find((p) => p.id === Number(entry && entry.id));
+            const qty = Math.floor(Number(entry && entry.qty));
+            if (!produto || !Number.isFinite(qty) || qty < 1) return;
+            cart.set(String(produto.id), {
+                id: produto.id,
+                name: produto.nome,
+                price: produto.preco,
+                image: produto.imagem,
+                qty
+            });
+        });
+        return cart;
     } catch (e) {
         console.error("Erro ao carregar o carrinho do localStorage:", e);
         return new Map();
@@ -959,217 +974,238 @@ const saveCart = (cart) => {
     }
 };
 
-// Função para inicializar zoom nas imagens
-const initializeZoom = () => {
-    const zoomableImages = document.querySelectorAll(".item img, .cart-item img");
-    zoomableImages.forEach((img) => {
-        let scale = 1;
-        let startX = 0;
-        let startY = 0;
-        let isZooming = false;
+// ─────────────────────────────────────────────
+// Vitrine: filtro, cards, seções, hero e navegação
+// ─────────────────────────────────────────────
+const normalizarTexto = (s) =>
+    String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
-        img.addEventListener("touchstart", (e) => {
-            if (e.touches.length === 2) {
-                isZooming = true;
-                const touch1 = e.touches[0];
-                const touch2 = e.touches[1];
-                startX = (touch1.clientX + touch2.clientX) / 2;
-                startY = (touch1.clientY + touch2.clientY) / 2;
-                img.style.transformOrigin = `${startX - img.getBoundingClientRect().left}px ${startY - img.getBoundingClientRect().top}px`;
-            }
-        });
-
-        img.addEventListener("touchmove", (e) => {
-            if (isZooming && e.touches.length === 2) {
-                e.preventDefault();
-                const touch1 = e.touches[0];
-                const touch2 = e.touches[1];
-                const currentDistance = Math.hypot(
-                    touch2.clientX - touch1.clientX,
-                    touch2.clientY - touch1.clientY
-                );
-                const startDistance = Math.hypot(
-                    touch2.clientX - touch1.clientX,
-                    touch2.clientY - touch1.clientY
-                );
-                scale = Math.min(Math.max(1, scale * (currentDistance / startDistance)), 3);
-                img.style.transform = `scale(${scale})`;
-            }
-        });
-
-        img.addEventListener("touchend", () => {
-            isZooming = false;
-            if (scale > 1) {
-                setTimeout(() => {
-                    scale = 1;
-                    img.style.transform = `scale(${scale})`;
-                }, 200);
-            }
-        });
-    });
-};
-
-// Função para obter lista de produtos filtrada pela busca
 function getProdutosFiltrados() {
     if (!termoBuscaAtual) return produtos;
 
-    const termo = termoBuscaAtual.toLowerCase();
-    return produtos.filter((produto) => {
-        const nome = String(produto.nome || "").toLowerCase();
-        const detalhes = String(produto.detalhes || "").toLowerCase();
-        const categoria = String(produto.categoria || "").toLowerCase();
-        return (
-            nome.includes(termo) ||
-            detalhes.includes(termo) ||
-            categoria.includes(termo)
-        );
-    });
+    const termo = normalizarTexto(termoBuscaAtual);
+    return produtos.filter((produto) =>
+        [produto.nome, produto.detalhes, produto.categoria].some((campo) =>
+            normalizarTexto(campo).includes(termo)
+        )
+    );
 }
 
-// Função para renderizar os produtos na página
+function criarBotao(classe, rotulo, texto) {
+    const botao = document.createElement("button");
+    botao.type = "button";
+    botao.className = classe;
+    botao.setAttribute("aria-label", rotulo);
+    botao.textContent = texto;
+    return botao;
+}
+
+// Card único, usado por todas as seções (nome, preço e foto vêm do cadastro sem alteração)
+function criarCard(produto) {
+    const artigo = document.createElement("article");
+    artigo.className = "item";
+    artigo.dataset.id = produto.id;
+
+    const img = document.createElement("img");
+    img.src = produto.imagem;
+    img.alt = produto.nome;
+    img.loading = "lazy";
+    img.decoding = "async";
+    img.width = 400;
+    img.height = 400;
+    img.addEventListener("error", () => { img.src = "assets/placeholder.svg"; }, { once: true });
+
+    const titulo = document.createElement("h3");
+    titulo.textContent = produto.nome;
+
+    const detalhes = document.createElement("p");
+    detalhes.className = "details";
+    detalhes.textContent = produto.detalhes;
+
+    const preco = document.createElement("p");
+    preco.className = "price";
+    preco.textContent = formatBRL(produto.preco);
+
+    const grupo = document.createElement("div");
+    grupo.className = "btn-group";
+    const remover = criarBotao("btn-remove", `Remover um ${produto.nome}`, "\u2212");
+    const quantidade = document.createElement("span");
+    quantidade.className = "quantity";
+    quantidade.textContent = getQty(produto.id);
+    const adicionar = criarBotao("btn-add", `Adicionar um ${produto.nome}`, "+");
+    grupo.append(remover, quantidade, adicionar);
+
+    adicionar.addEventListener("click", () => {
+        handleQtyChange(artigo, 1, quantidade, false);
+        flyToCart(img);
+    });
+    remover.addEventListener("click", () => handleQtyChange(artigo, -1, quantidade));
+
+    artigo.append(img, titulo, detalhes, preco, grupo);
+    return artigo;
+}
+
+function criarSecao(titulo, lista, classe) {
+    const secao = document.createElement("section");
+    secao.className = `secao ${classe}`;
+
+    const h2 = document.createElement("h2");
+    h2.className = "secao-titulo";
+    h2.textContent = titulo;
+
+    const grid = document.createElement("div");
+    grid.className = "itens-grid";
+    lista.forEach((produto) => grid.appendChild(criarCard(produto)));
+
+    secao.append(h2, grid);
+    return secao;
+}
+
 function renderizarProdutos() {
     const catalogo = document.getElementById("catalogo");
-    if (!catalogo) {
-        console.error("Elemento #catalogo não encontrado no DOM");
-        return;
-    }
+    if (!catalogo) return;
     catalogo.innerHTML = "";
 
-    const produtosFonte = getProdutosFiltrados();
+    const fonte = getProdutosFiltrados();
+    const grupos = [];
 
-    // Seção Mais Vendidos
-    const secaoMaisVendidos = document.createElement("section");
-    secaoMaisVendidos.className = "secao-mais-vendidos";
+    const destaques = fonte.filter((p) => maisVendidosIds.includes(p.id));
+    if (destaques.length) grupos.push(["Mais Vendidos", destaques, "secao-mais-vendidos"]);
 
-    const tituloMaisVendidos = document.createElement("h2");
-    tituloMaisVendidos.className = "secao-titulo";
-    tituloMaisVendidos.textContent = "Mais Vendidos";
-    secaoMaisVendidos.appendChild(tituloMaisVendidos);
-
-    const gridMaisVendidos = document.createElement("div");
-    gridMaisVendidos.className = "itens-grid";
-
-    produtosFonte
-        .filter((produto) => maisVendidosIds.includes(produto.id))
-        .forEach((produto) => {
-            const artigo = document.createElement("article");
-            artigo.className = "item";
-            artigo.dataset.id = produto.id;
-            artigo.innerHTML = `
-                <img src="${produto.imagem}" alt="${produto.nome}" loading="lazy" decoding="async" width="260" height="190" onerror="this.onerror=null; this.src='assets/placeholder.svg'; console.error('Erro ao carregar imagem: ${produto.imagem}');">
-                <h2>${produto.nome}</h2>
-                <p class="details">${produto.detalhes}</p>
-                <p class="price">${formatBRL(produto.preco)}</p>
-                <div class="btn-group">
-                    <button class="btn-remove" aria-label="Remover um ${produto.nome}">−</button>
-                    <span class="quantity">${getQty(produto.id)}</span>
-                    <button class="btn-add" aria-label="Adicionar um ${produto.nome}">+</button>
-                </div>
-            `;
-            gridMaisVendidos.appendChild(artigo);
-
-            const btnAdd = artigo.querySelector(".btn-add");
-            const btnRemove = artigo.querySelector(".btn-remove");
-            const quantitySpan = artigo.querySelector(".quantity");
-
-            if (btnAdd && btnRemove && quantitySpan) {
-                btnAdd.addEventListener("click", (e) => {
-                    console.log(`Adicionando item ${produto.id}: ${produto.nome}`);
-                    const img = artigo.querySelector("img");
-                    const willFly = !!img;
-                    handleQtyChange(artigo, 1, quantitySpan, !willFly);
-                    if (willFly) flyToCart(img);
-                });
-                btnRemove.addEventListener("click", () => {
-                    console.log(`Removendo item ${produto.id}: ${produto.nome}`);
-                    handleQtyChange(artigo, -1, quantitySpan);
-                });
-            } else {
-                console.error(
-                    `Erro: Botões ou span de quantidade não encontrados para o item ${produto.id}`
-                );
-            }
-        });
-
-    secaoMaisVendidos.appendChild(gridMaisVendidos);
-    catalogo.appendChild(secaoMaisVendidos);
-    catalogo.appendChild(document.createElement("hr")).className = "secao-divisor";
-
-    // Renderizar as demais categorias
-    const categorias = [...new Set(produtosFonte.map((produto) => produto.categoria))];
-
-    categorias.forEach((categoria) => {
-        const secao = document.createElement("section");
-        secao.className = `secao-${categoria.toLowerCase().replace(/\s/g, "-")}`;
-
-        const titulo = document.createElement("h2");
-        titulo.className = "secao-titulo";
-        titulo.textContent = categoria;
-        secao.appendChild(titulo);
-
-        const grid = document.createElement("div");
-        grid.className = "itens-grid";
-
-        produtosFonte
-            .filter((produto) => produto.categoria === categoria)
-            .forEach((produto) => {
-                const artigo = document.createElement("article");
-                artigo.className = "item";
-                artigo.dataset.id = produto.id;
-                artigo.innerHTML = `
-                    <img src="${produto.imagem}" alt="${produto.nome}" loading="lazy" decoding="async" width="260" height="190" onerror="this.onerror=null; this.src='assets/placeholder.svg'; console.error('Erro ao carregar imagem: ${produto.imagem}');">
-                    <h2>${produto.nome}</h2>
-                    <p class="details">${produto.detalhes}</p>
-                    <p class="price">${formatBRL(produto.preco)}</p>
-                    <div class="btn-group">
-                        <button class="btn-remove" aria-label="Remover um ${produto.nome}">−</button>
-                        <span class="quantity">${getQty(produto.id)}</span>
-                        <button class="btn-add" aria-label="Adicionar um ${produto.nome}">+</button>
-                    </div>
-                `;
-                grid.appendChild(artigo);
-
-                const btnAdd = artigo.querySelector(".btn-add");
-                const btnRemove = artigo.querySelector(".btn-remove");
-                const quantitySpan = artigo.querySelector(".quantity");
-
-                if (btnAdd && btnRemove && quantitySpan) {
-                    btnAdd.addEventListener("click", (e) => {
-                        console.log(`Adicionando item ${produto.id}: ${produto.nome}`);
-                        const img = artigo.querySelector("img");
-                        const willFly = !!img;
-                        handleQtyChange(artigo, 1, quantitySpan, !willFly);
-                        // Animação de voar para o carrinho
-                        if (willFly) flyToCart(img);
-                    });
-                    btnRemove.addEventListener("click", () => {
-                        console.log(`Removendo item ${produto.id}: ${produto.nome}`);
-                        handleQtyChange(artigo, -1, quantitySpan);
-                    });
-                } else {
-                    console.error(
-                        `Erro: Botões ou span de quantidade não encontrados para o item ${produto.id}`
-                    );
-                }
-            });
-
-        secao.appendChild(grid);
-        catalogo.appendChild(secao);
-        catalogo.appendChild(document.createElement("hr")).className = "secao-divisor";
+    [...new Set(fonte.map((p) => p.categoria))].forEach((categoria) => {
+        grupos.push([
+            categoria,
+            fonte.filter((p) => p.categoria === categoria),
+            `secao-${categoria.toLowerCase().replace(/\s/g, "-")}`
+        ]);
     });
+
+    grupos.forEach(([titulo, lista, classe], i) => {
+        if (i > 0) {
+            const hr = catalogo.appendChild(document.createElement("hr"));
+            hr.className = "secao-divisor";
+            hr.setAttribute("aria-hidden", "true");
+        }
+        catalogo.appendChild(criarSecao(titulo, lista, classe));
+    });
+
+    if (!grupos.length) {
+        const vazio = document.createElement("p");
+        vazio.className = "estado-vazio";
+        vazio.textContent = "Nenhum produto encontrado. Tente outra palavra.";
+        catalogo.appendChild(vazio);
+    }
 
     itemsNodeList = document.querySelectorAll(".item");
     montarNavegacao();
-    initializeZoom(); // Inicializa o zoom após renderizar
-    console.log(`Itens renderizados: ${itemsNodeList.length}`);
+}
+
+// Fotos do hero: produtos reais do cadastro (ids de destaque)
+function montarHero() {
+    const alvo = document.getElementById("heroPhotos");
+    if (!alvo) return;
+    [83, 39, 7].forEach((id) => {
+        const produto = produtos.find((p) => p.id === id);
+        if (!produto) return;
+        const img = document.createElement("img");
+        img.src = produto.imagem;
+        img.alt = "";
+        img.decoding = "async";
+        img.width = 400;
+        img.height = 400;
+        alvo.appendChild(img);
+    });
+}
+
+// Abas fixas + vitrine de categorias, montadas a partir das seções renderizadas
+let navObserver = null;
+function montarNavegacao() {
+    const nav = document.getElementById("catNav");
+    const tiles = document.getElementById("catGrid");
+    const secoes = [...document.querySelectorAll("#catalogo .secao")];
+    if (!nav) return;
+
+    nav.innerHTML = "";
+    if (tiles) tiles.innerHTML = "";
+    if (navObserver) navObserver.disconnect();
+    if (!secoes.length) return;
+
+    const links = new Map();
+    const fragTiles = document.createDocumentFragment();
+    const faixa = document.createElement("div");
+    faixa.className = "cat-tiles";
+
+    secoes.forEach((sec, i) => {
+        const titulo = sec.querySelector(".secao-titulo");
+        const nome = titulo.textContent;
+        const total = sec.querySelectorAll(".item").length;
+        sec.id = `cat-${i}`;
+
+        const contagem = document.createElement("span");
+        contagem.className = "secao-count";
+        contagem.textContent = `${total} ${total === 1 ? "produto" : "produtos"}`;
+        titulo.appendChild(contagem);
+
+        const aba = document.createElement("a");
+        aba.href = `#cat-${i}`;
+        aba.textContent = nome;
+        nav.appendChild(aba);
+        links.set(sec.id, aba);
+
+        if (!sec.classList.contains("secao-mais-vendidos")) {
+            const foto = sec.querySelector(".item img");
+            const tile = document.createElement("a");
+            tile.className = "cat-tile";
+            tile.href = `#cat-${i}`;
+            if (foto) {
+                const capa = document.createElement("img");
+                capa.src = foto.src;
+                capa.alt = "";
+                capa.loading = "lazy";
+                capa.width = 400;
+                capa.height = 400;
+                tile.appendChild(capa);
+            }
+            const strong = document.createElement("strong");
+            strong.textContent = nome;
+            const qtd = document.createElement("span");
+            qtd.textContent = `${total} ${total === 1 ? "produto" : "produtos"}`;
+            tile.append(strong, qtd);
+            faixa.appendChild(tile);
+        }
+    });
+
+    if (tiles && !termoBuscaAtual && faixa.children.length) {
+        const cabeca = document.createElement("div");
+        cabeca.className = "section-head";
+        const h2 = document.createElement("h2");
+        h2.textContent = "Explore por categoria";
+        cabeca.appendChild(h2);
+        fragTiles.append(cabeca, faixa);
+        tiles.appendChild(fragTiles);
+    }
+
+    navObserver = new IntersectionObserver((entradas) => {
+        entradas.forEach((e) => {
+            if (!e.isIntersecting) return;
+            links.forEach((a) => a.classList.remove("ativo"));
+            const a = links.get(e.target.id);
+            if (!a) return;
+            a.classList.add("ativo");
+            nav.scrollTo({ left: a.offsetLeft - nav.clientWidth / 2 + a.clientWidth / 2, behavior: prefereMenosMovimento() ? "auto" : "smooth" });
+        });
+    }, { rootMargin: "-20% 0px -70% 0px" });
+
+    links.values().next().value.classList.add("ativo");
+    secoes.forEach((sec) => navObserver.observe(sec));
 }
 
 // Gerenciamento do carrinho
 function handleQtyChange(itemEl, delta, span, triggerHighlight = true) {
     const info = readItemInfo(itemEl);
-    console.log(`Atualizando item ${info.id}: ${info.name}, delta: ${delta}`);
     updateCart(info.id, info.name, info.price, info.image, delta);
     span.textContent = getQty(info.id);
+    syncGrid();
     renderCart(triggerHighlight);
 
     if (delta > 0) {
@@ -1178,17 +1214,13 @@ function handleQtyChange(itemEl, delta, span, triggerHighlight = true) {
 }
 
 function readItemInfo(itemEl) {
-    const h2 = itemEl.querySelector("h2");
-    const priceEl = itemEl.querySelector(".price");
-    const img = itemEl.querySelector("img");
-    const info = {
-        id: parseInt(itemEl.dataset.id),
-        name: h2 ? h2.textContent.trim() : "Produto sem nome",
-        price: priceEl ? parseBRL(priceEl.textContent.trim()) : 0,
-        image: img ? img.src : ""
+    const produto = produtos.find((p) => p.id === parseInt(itemEl.dataset.id));
+    return {
+        id: produto.id,
+        name: produto.nome,
+        price: produto.preco,
+        image: produto.imagem
     };
-    console.log("Informações do item:", info);
-    return info;
 }
 
 function updateCart(id, name, price, image, delta) {
@@ -1200,7 +1232,6 @@ function updateCart(id, name, price, image, delta) {
         carrinho.set(id.toString(), current);
     }
     saveCart(carrinho);
-    console.log("Carrinho atualizado:", [...carrinho]);
 }
 
 function getQty(id) {
@@ -1217,7 +1248,6 @@ function syncGrid() {
             }
         });
     }
-    console.log("Grid sincronizado");
 }
 
 function renderCart(triggerHighlight = true) {
@@ -1231,6 +1261,7 @@ function renderCart(triggerHighlight = true) {
 
     if (cartCountEl) {
         cartCountEl.textContent = totalItems;
+        document.querySelectorAll(".js-bag-count").forEach((el) => { el.textContent = totalItems; });
     }
     if (cartTotalEl) {
         cartTotalEl.textContent = formatBRL(totalAmount);
@@ -1268,20 +1299,41 @@ function renderCart(triggerHighlight = true) {
             row.className = "cart-item";
             const totalItem = entry.price * entry.qty;
 
-            row.innerHTML = `
-                <img src="${entry.image}" alt="${entry.name}" loading="lazy" decoding="async" onerror="this.onerror=null; this.src='assets/placeholder.svg'; console.error('Erro ao carregar imagem: ${entry.image}');">
-                <div>
-                    <div class="item-name">${entry.name}</div>
-                    <div class="item-price">${formatBRL(entry.price)} / un.</div>
-                </div>
-                <div class="cart-qty">
-                    <button data-action="dec" aria-label="Diminuir">-</button>
-                    <span>${entry.qty}</span>
-                    <button data-action="inc" aria-label="Aumentar">+</button>
-                </div>
-                <div class="item-total">${formatBRL(totalItem)}</div>
-                <button class="cart-remove" aria-label="Remover">Remover</button>
-            `;
+            const foto = document.createElement("img");
+            foto.src = entry.image;
+            foto.alt = entry.name;
+            foto.loading = "lazy";
+            foto.decoding = "async";
+            foto.addEventListener("error", () => { foto.src = "assets/placeholder.svg"; }, { once: true });
+
+            const info = document.createElement("div");
+            const nome = document.createElement("div");
+            nome.className = "item-name";
+            nome.textContent = entry.name;
+            const unit = document.createElement("div");
+            unit.className = "item-price";
+            unit.textContent = `${formatBRL(entry.price)} / un.`;
+            info.append(nome, unit);
+
+            const qtd = document.createElement("div");
+            qtd.className = "cart-qty";
+            const dec = criarBotao("", `Diminuir uma unidade de ${entry.name}`, "\u2212");
+            dec.removeAttribute("class");
+            dec.dataset.action = "dec";
+            const numero = document.createElement("span");
+            numero.textContent = entry.qty;
+            const inc = criarBotao("", `Aumentar uma unidade de ${entry.name}`, "+");
+            inc.removeAttribute("class");
+            inc.dataset.action = "inc";
+            qtd.append(dec, numero, inc);
+
+            const totalEl = document.createElement("div");
+            totalEl.className = "item-total";
+            totalEl.textContent = formatBRL(totalItem);
+
+            const remover = criarBotao("cart-remove", `Remover ${entry.name} da sacola`, "Remover");
+
+            row.append(foto, info, qtd, totalEl, remover);
 
             const incBtn = row.querySelector('[data-action="inc"]');
             const decBtn = row.querySelector('[data-action="dec"]');
@@ -1289,7 +1341,6 @@ function renderCart(triggerHighlight = true) {
 
             if (incBtn) {
                 incBtn.addEventListener("click", () => {
-                    console.log(`Incrementando item ${entry.id}: ${entry.name}`);
                     updateCart(entry.id, entry.name, entry.price, entry.image, 1);
                     syncGrid();
                     renderCart();
@@ -1297,7 +1348,6 @@ function renderCart(triggerHighlight = true) {
             }
             if (decBtn) {
                 decBtn.addEventListener("click", () => {
-                    console.log(`Decrementando item ${entry.id}: ${entry.name}`);
                     updateCart(entry.id, entry.name, entry.price, entry.image, -1);
                     syncGrid();
                     renderCart();
@@ -1305,7 +1355,6 @@ function renderCart(triggerHighlight = true) {
             }
             if (removeBtn) {
                 removeBtn.addEventListener("click", () => {
-                    console.log(`Removendo item ${entry.id}: ${entry.name}`);
                     updateCart(entry.id, entry.name, entry.price, entry.image, -entry.qty);
                     syncGrid();
                     renderCart();
@@ -1315,8 +1364,6 @@ function renderCart(triggerHighlight = true) {
             cartItemsEl.appendChild(row);
         });
     }
-    initializeZoom(); // Inicializa zoom no carrinho
-    console.log("Carrinho renderizado:", { totalItems, totalAmount });
 }
 
 function clearCart() {
@@ -1360,7 +1407,12 @@ function finalizeOrder() {
 
     const phone = "5537991243408";
     const url = "https://api.whatsapp.com/send?phone=" + phone + "&text=" + encodeURIComponent(msg);
-    window.open(url, "_blank");
+    const janela = window.open(url, "_blank");
+    if (!janela) {
+        showToast("Não foi possível abrir o WhatsApp. Libere os pop-ups e tente de novo.", "error");
+        return;
+    }
+    janela.opener = null;
 
     carrinho.clear();
     saveCart(carrinho);
@@ -1381,70 +1433,78 @@ document.addEventListener("DOMContentLoaded", () => {
     checkoutBtnModal = document.getElementById("checkoutBtnModal");
     clearCartBtn = document.getElementById("clearCart");
 
+    montarHero();
     renderizarProdutos();
 
     // Busca de produtos
     const searchInput = document.getElementById("searchInput");
     if (searchInput) {
+        let espera;
         const aplicarBusca = () => {
-            termoBuscaAtual = searchInput.value.trim();
+            const termo = searchInput.value.trim();
+            if (termo === termoBuscaAtual) return;
+            termoBuscaAtual = termo;
             renderizarProdutos();
             syncGrid();
         };
 
-        searchInput.addEventListener("input", aplicarBusca);
+        searchInput.addEventListener("input", () => {
+            clearTimeout(espera);
+            espera = setTimeout(aplicarBusca, 150);
+        });
         searchInput.addEventListener("search", aplicarBusca);
     }
 
     if (clearCartBtn) {
         clearCartBtn.addEventListener("click", () => {
-            console.log("Limpando carrinho");
             clearCart();
         });
     }
     if (checkoutBtn) {
         checkoutBtn.addEventListener("click", () => {
-            console.log("Finalizando pedido (index.html)");
             finalizeOrder();
         });
     }
     if (checkoutBtnModal) {
         checkoutBtnModal.addEventListener("click", () => {
-            console.log("Finalizando pedido (sacola.html)");
             finalizeOrder();
         });
     }
 
     renderCart();
-    console.log("Carrinho inicializado:", [...carrinho]);
 });
 
 // Toast Notification System
-function showToast(message, type = 'success') {
-    const container = document.getElementById('toast-container');
+function showToast(message, type = "success") {
+    const container = document.getElementById("toast-container");
     if (!container) return;
+    container.replaceChildren();
 
-    const toast = document.createElement('div');
+    const toast = document.createElement("div");
     toast.className = `toast ${type}`;
-    toast.innerHTML = `
-        <svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
-        <span>${message}</span>
-    `;
-
+    const icone = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    icone.setAttribute("viewBox", "0 0 24 24");
+    icone.setAttribute("aria-hidden", "true");
+    const traco = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    traco.setAttribute("d", "M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z");
+    icone.appendChild(traco);
+    const texto = document.createElement("span");
+    texto.textContent = message;
+    toast.append(icone, texto);
     container.appendChild(toast);
 
     setTimeout(() => {
-        toast.style.animation = 'fadeOut 0.3s forwards';
-        setTimeout(() => {
-            if (toast.parentElement) toast.remove();
-        }, 300);
+        toast.style.animation = "fadeOut 0.3s forwards";
+        setTimeout(() => toast.remove(), 300);
     }, 3000);
 }
 
 // Fly to Cart Animation
+const prefereMenosMovimento = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
 function flyToCart(sourceImg) {
     const cartTarget = document.querySelector('.cart-bar');
-    if (!cartTarget || !sourceImg) return;
+    if (!cartTarget || !sourceImg || prefereMenosMovimento()) return;
 
     const clone = sourceImg.cloneNode();
     const rect = sourceImg.getBoundingClientRect();
@@ -1459,7 +1519,8 @@ function flyToCart(sourceImg) {
     clone.style.borderRadius = '50%';
     clone.style.opacity = '0.8';
     clone.style.transition = 'all 0.3s cubic-bezier(0.2, 1, 0.3, 1)';
-    clone.style.pointerEvents = 'none';
+        clone.style.pointerEvents = 'none';
+    clone.setAttribute('aria-hidden', 'true');
 
     document.body.appendChild(clone);
 
@@ -1481,67 +1542,11 @@ function flyToCart(sourceImg) {
     }, 300);
 }
 
-// Navegação por categorias (chips fixos no topo) + estado vazio da busca
-let navObserver = null;
-function montarNavegacao() {
-    const catalogo = document.getElementById("catalogo");
-    const nav = document.getElementById("catNav");
-    if (!catalogo || !nav) return;
-
-    // Remove seções sem produtos (ex.: busca sem resultado em "Mais Vendidos")
-    catalogo.querySelectorAll("section").forEach((sec) => {
-        if (!sec.querySelector(".item")) {
-            const prox = sec.nextElementSibling;
-            if (prox && prox.classList.contains("secao-divisor")) prox.remove();
-            sec.remove();
-        }
-    });
-    const ultimo = catalogo.lastElementChild;
-    if (ultimo && ultimo.classList.contains("secao-divisor")) ultimo.remove();
-
-    nav.innerHTML = "";
-    if (navObserver) navObserver.disconnect();
-
-    const secoes = [...catalogo.querySelectorAll("section")];
-    if (secoes.length === 0) {
-        const vazio = document.createElement("p");
-        vazio.className = "estado-vazio";
-        vazio.textContent = "Nenhum produto encontrado. Tente outra palavra.";
-        catalogo.appendChild(vazio);
-        return;
-    }
-
-    const links = new Map();
-    secoes.forEach((sec, i) => {
-        const titulo = sec.querySelector(".secao-titulo");
-        if (!titulo) return;
-        const nome = titulo.textContent;
-        sec.id = "cat-" + i;
-        sec.style.scrollMarginTop = "70px";
-
-        const qtd = document.createElement("span");
-        qtd.className = "secao-count";
-        qtd.textContent = sec.querySelectorAll(".item").length;
-        qtd.setAttribute("aria-label", qtd.textContent + " itens");
-        titulo.appendChild(qtd);
-
-        const a = document.createElement("a");
-        a.href = "#cat-" + i;
-        a.textContent = nome;
-        nav.appendChild(a);
-        links.set(sec.id, a);
-    });
-
-    navObserver = new IntersectionObserver((entradas) => {
-        entradas.forEach((e) => {
-            if (!e.isIntersecting) return;
-            links.forEach((a) => a.classList.remove("ativo"));
-            const a = links.get(e.target.id);
-            if (a) {
-                a.classList.add("ativo");
-                nav.scrollTo({ left: a.offsetLeft - nav.clientWidth / 2 + a.clientWidth / 2, behavior: "smooth" });
-            }
-        });
-    }, { rootMargin: "-20% 0px -70% 0px" });
-    secoes.forEach((sec) => navObserver.observe(sec));
+// Mantém o carrinho em dia ao voltar pelo histórico ou ao mexer em outra aba
+function recarregarCarrinho() {
+    carrinho = loadCart();
+    syncGrid();
+    renderCart(false);
 }
+window.addEventListener("pageshow", (e) => { if (e.persisted) recarregarCarrinho(); });
+window.addEventListener("storage", (e) => { if (e.key === "cart") recarregarCarrinho(); });
