@@ -991,6 +991,25 @@ function getProdutosFiltrados() {
     );
 }
 
+// Cada foto tem uma versão ampliada e tratada em assets/imagens-hd (a original continua em assets/imagens)
+function fotoHD(original) {
+    return original.replace("assets/imagens/", "assets/imagens-hd/").replace(/.(png|jpe?g)$/i, ".webp");
+}
+
+// Falha na versão HD: volta para a original; se também falhar, usa o placeholder
+function tratarErroFoto(img) {
+    img.addEventListener("error", () => {
+        const atual = img.getAttribute("src") || "";
+        if (atual.includes("imagens-hd/") && img.dataset.orig) img.src = img.dataset.orig;
+        else if (!atual.includes("placeholder.svg")) img.src = "assets/placeholder.svg";
+    });
+}
+
+function definirFoto(img, original) {
+    img.dataset.orig = original;
+    img.src = fotoHD(original);
+}
+
 function criarBotao(classe, rotulo, texto) {
     const botao = document.createElement("button");
     botao.type = "button";
@@ -1008,13 +1027,13 @@ function criarCard(produto) {
     artigo.dataset.qty = getQty(produto.id);
 
     const img = document.createElement("img");
-    img.src = produto.imagem;
     img.alt = produto.nome;
     img.loading = "lazy";
     img.decoding = "async";
     img.width = 400;
     img.height = 400;
-    img.addEventListener("error", () => { img.src = "assets/placeholder.svg"; }, { once: true });
+    tratarErroFoto(img);
+    definirFoto(img, produto.imagem);
 
     const titulo = document.createElement("h3");
     titulo.textContent = produto.nome;
@@ -1084,18 +1103,18 @@ function criarPreview(lista, cards) {
     img.loading = "lazy";
     img.width = 800;
     img.height = 1000;
-    img.src = lista[0].imagem;
-    img.addEventListener("error", () => { img.src = "assets/placeholder.svg"; }, { once: true });
+    tratarErroFoto(img);
+    definirFoto(img, lista[0].imagem);
     figura.appendChild(img);
 
     let ticket = 0;
     const mostrar = (produto) => {
-        if (img.getAttribute("src") === produto.imagem) return;
+        if (img.getAttribute("src") === fotoHD(produto.imagem)) return;
         const meu = ++ticket;
         img.classList.add("is-out");
         setTimeout(() => {
             if (meu !== ticket) return;
-            img.src = produto.imagem;
+            definirFoto(img, produto.imagem);
             img.classList.remove("is-out");
         }, 140);
     };
@@ -1153,7 +1172,8 @@ function montarHero() {
         const produto = produtos.find((p) => p.id === id);
         if (!produto) return;
         const img = document.createElement("img");
-        img.src = produto.imagem;
+        tratarErroFoto(img);
+        definirFoto(img, produto.imagem);
         img.alt = "";
         img.decoding = "async";
         img.width = 400;
@@ -1246,7 +1266,7 @@ function montarIndice(alvo, linhas) {
     img.width = 600;
     img.height = 750;
     img.src = linhas[0].foto;
-    img.addEventListener("error", () => { img.src = "assets/placeholder.svg"; }, { once: true });
+    tratarErroFoto(img);
     figura.appendChild(img);
 
     linhas.forEach((linha) => {
@@ -1370,11 +1390,11 @@ function renderCart(triggerHighlight = true) {
             const totalItem = entry.price * entry.qty;
 
             const foto = document.createElement("img");
-            foto.src = entry.image;
             foto.alt = entry.name;
             foto.loading = "lazy";
             foto.decoding = "async";
-            foto.addEventListener("error", () => { foto.src = "assets/placeholder.svg"; }, { once: true });
+            tratarErroFoto(foto);
+            definirFoto(foto, entry.image);
 
             const info = document.createElement("div");
             const nome = document.createElement("div");
